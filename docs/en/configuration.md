@@ -76,7 +76,11 @@ energy dashboard. Each sensor may only be selected once.
 ## Changing settings later
 
 All settings can be changed under **Settings → Devices & services → ROI Tracker →
-Configure**. Changing the start date, calculation mode, sensors or prices automatically triggers
+Configure**.
+
+<img src="../../assets/screenshots/options.png" alt="Edit system dialog" width="420">
+
+Changing the start date, calculation mode, sensors or prices automatically triggers
 a **full recalculation** from the start date. Changing the investment only changes ROI,
 amortization and projection; daily values stay.
 

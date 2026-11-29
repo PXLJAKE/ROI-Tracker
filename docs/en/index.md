@@ -11,6 +11,8 @@ EPEX …), and shows amortization, ROI, monthly statistics and a projection to b
     All values are **calculated estimates** based on your sensors and prices.
     They do not replace your energy bill or tax advice.
 
+<img src="../assets/screenshots/card-full.png" alt="ROI Tracker card, variant full" width="480">
+
 ## Features
 
 - **Savings**: every self-consumed kWh × electricity price *of that hour*

@@ -98,6 +98,22 @@ language: de        # optional: de oder en, Standard ist die Sprache von Home As
 - **Monate**: Balkendiagramm und Tabelle pro Jahr, Jahresübersicht; Klick auf einen Monat zeigt die Tageswerte
 - **Prognose**: kumulierter Ertrag gegen Investition mit Hochrechnung bis zum Break-Even
 
+=== "Karte"
+
+    ![Karte in der Variante full](../assets/screenshots/card-full.png){ width="480" }
+
+=== "Übersicht"
+
+    ![Popup, Reiter Übersicht](../assets/screenshots/popup-overview.png)
+
+=== "Monate"
+
+    ![Popup, Reiter Monate](../assets/screenshots/popup-months.png)
+
+=== "Prognose"
+
+    ![Popup, Reiter Prognose](../assets/screenshots/popup-forecast.png)
+
 Die Karte lädt ihre Daten alle 5 Minuten neu.
 
 ## Neu berechnen

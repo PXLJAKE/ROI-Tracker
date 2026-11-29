@@ -12,6 +12,8 @@ Hochrechnung bis zum Break-Even.
     Alle Werte sind **berechnete Schätzungen** auf Basis deiner Sensoren und Preise.
     Sie ersetzen keine Energieabrechnung und keine Steuerberatung.
 
+![ROI-Tracker-Karte in der Variante full](../assets/screenshots/card-full.png){ width="480" }
+
 ## Funktionen
 
 - **Ersparnis**: jede selbst genutzte kWh × Strompreis *der jeweiligen Stunde*
