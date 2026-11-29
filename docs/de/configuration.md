@@ -76,7 +76,11 @@ Energie-Dashboard funktionieren. Jeder Sensor darf nur einmal gewählt werden.
 ## Nachträglich ändern
 
 Alle Einstellungen lassen sich unter **Einstellungen → Geräte & Dienste → ROI Tracker →
-Konfigurieren** ändern. Änderungen an Startdatum, Berechnungsart, Sensoren oder Preisen
+Konfigurieren** ändern.
+
+![Einstellungen einer Anlage](../assets/screenshots/options.png){ width="420" }
+
+Änderungen an Startdatum, Berechnungsart, Sensoren oder Preisen
 lösen automatisch eine **komplette Neuberechnung** ab dem Startdatum aus. Eine Änderung
 der Anschaffungskosten ändert nur ROI, Amortisation und Prognose; die Tageswerte bleiben.
 

@@ -97,6 +97,22 @@ language: en        # optional: de or en, default is the Home Assistant language
 - **Months**: bar chart and table per year, yearly overview; clicking a month shows the daily values
 - **Forecast**: cumulative return vs. investment with projection to break-even
 
+=== "Card"
+
+    <img src="../../assets/screenshots/card-full.png" alt="Card, variant full" width="480">
+
+=== "Overview"
+
+    <img src="../../assets/screenshots/popup-overview.png" alt="Popup, Overview tab">
+
+=== "Months"
+
+    <img src="../../assets/screenshots/popup-months.png" alt="Popup, Months tab">
+
+=== "Forecast"
+
+    <img src="../../assets/screenshots/popup-forecast.png" alt="Popup, Forecast tab">
+
 The card reloads its data every 5 minutes.
 
 ## Recalculate

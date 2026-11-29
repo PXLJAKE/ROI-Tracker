@@ -18,6 +18,10 @@ und zeigt Amortisation, ROI, Monatsstatistik und eine Hochrechnung bis zum Break
 > **Hinweis:** Alle Werte sind **berechnete Schätzungen** auf Basis deiner Sensoren
 > und Preise. Sie ersetzen keine Energieabrechnung und keine Steuerberatung.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/PXLJAKE/ROI-Tracker/main/docs/assets/screenshots/card-full.png" alt="ROI-Tracker-Karte (Variante full)" width="480">
+</p>
+
 ---
 
 ## ✨ Funktionen
@@ -136,6 +140,10 @@ Im Karten-Editor Anlage und Darstellung wählen:
 - **Monate** – Balkendiagramm + Tabelle pro Jahr, Jahresübersicht; Klick auf einen Monat zeigt die Tageswerte
 - **Prognose** – kumulierter Ertrag vs. Investition mit Hochrechnung bis zum Break-Even
 
+| Übersicht | Monate | Prognose |
+|---|---|---|
+| ![Popup: Übersicht](https://raw.githubusercontent.com/PXLJAKE/ROI-Tracker/main/docs/assets/screenshots/popup-overview.png) | ![Popup: Monate](https://raw.githubusercontent.com/PXLJAKE/ROI-Tracker/main/docs/assets/screenshots/popup-months.png) | ![Popup: Prognose](https://raw.githubusercontent.com/PXLJAKE/ROI-Tracker/main/docs/assets/screenshots/popup-forecast.png) |
+
 ```yaml
 type: custom:roi-tracker-card
 device: <Geräte-ID der Anlage>
@@ -201,6 +209,10 @@ detected automatically.
 **Card:** `custom:roi-tracker-card` with `variant: mini | compact | standard | full`.
 Click it to open a popup with overview, monthly/yearly/daily statistics and the
 break-even forecast.
+
+| Card | Popup: overview | Popup: months | Popup: forecast |
+|---|---|---|---|
+| ![Card](https://raw.githubusercontent.com/PXLJAKE/ROI-Tracker/main/docs/assets/screenshots/card-full.png) | ![Overview](https://raw.githubusercontent.com/PXLJAKE/ROI-Tracker/main/docs/assets/screenshots/popup-overview.png) | ![Months](https://raw.githubusercontent.com/PXLJAKE/ROI-Tracker/main/docs/assets/screenshots/popup-months.png) | ![Forecast](https://raw.githubusercontent.com/PXLJAKE/ROI-Tracker/main/docs/assets/screenshots/popup-forecast.png) |
 
 **Install:** search for **ROI Tracker** in HACS (it is part of the HACS default
 list), download it and restart HA, then add **ROI Tracker** under *Settings →
