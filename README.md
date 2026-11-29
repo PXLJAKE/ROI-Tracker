@@ -5,6 +5,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/pxljake/roi-tracker)](https://github.com/pxljake/roi-tracker/releases)
 
+[![Projektseite](https://img.shields.io/badge/Projektseite-pxljake.com-F5A623?style=for-the-badge)](https://pxljake.com/projects/roi-tracker/)
+[![Dokumentation](https://img.shields.io/badge/Dokumentation-lesen-2A78D6?style=for-the-badge)](https://pxljake.com/docs/roi-tracker/)
+
 **Wann hat sich deine PV-Anlage bezahlt gemacht?** ROI Tracker rechnet aus,
 wie viel du durch selbst genutzten Solarstrom **gespart** und durch Einspeisung
 **verdient** hast – mit festem oder dynamischem Strompreis (Tibber, aWATTar, EPEX …) –
@@ -14,6 +17,10 @@ und zeigt Amortisation, ROI, Monatsstatistik und eine Hochrechnung bis zum Break
 
 > **Hinweis:** Alle Werte sind **berechnete Schätzungen** auf Basis deiner Sensoren
 > und Preise. Sie ersetzen keine Energieabrechnung und keine Steuerberatung.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/PXLJAKE/ROI-Tracker/main/docs/assets/screenshots/card-full.png" alt="ROI-Tracker-Karte (Variante full)" width="480">
+</p>
 
 ---
 
@@ -133,6 +140,10 @@ Im Karten-Editor Anlage und Darstellung wählen:
 - **Monate** – Balkendiagramm + Tabelle pro Jahr, Jahresübersicht; Klick auf einen Monat zeigt die Tageswerte
 - **Prognose** – kumulierter Ertrag vs. Investition mit Hochrechnung bis zum Break-Even
 
+| Übersicht | Monate | Prognose |
+|---|---|---|
+| ![Popup: Übersicht](https://raw.githubusercontent.com/PXLJAKE/ROI-Tracker/main/docs/assets/screenshots/popup-overview.png) | ![Popup: Monate](https://raw.githubusercontent.com/PXLJAKE/ROI-Tracker/main/docs/assets/screenshots/popup-months.png) | ![Popup: Prognose](https://raw.githubusercontent.com/PXLJAKE/ROI-Tracker/main/docs/assets/screenshots/popup-forecast.png) |
+
 ```yaml
 type: custom:roi-tracker-card
 device: <Geräte-ID der Anlage>
@@ -179,6 +190,9 @@ python -m pytest tests
 
 ## 🇬🇧 English
 
+[![Project page](https://img.shields.io/badge/Project_page-pxljake.com-F5A623?style=for-the-badge)](https://pxljake.com/projects/roi-tracker/)
+[![Documentation](https://img.shields.io/badge/Documentation-read-2A78D6?style=for-the-badge)](https://pxljake.com/docs/roi-tracker/en/)
+
 **When has your PV system paid for itself?** ROI Tracker calculates how much you
 **saved** by using your own solar power and **earned** by feeding into the grid –
 with a fixed or dynamic electricity price (Tibber, aWATTar, EPEX …) – and shows
@@ -195,6 +209,10 @@ detected automatically.
 **Card:** `custom:roi-tracker-card` with `variant: mini | compact | standard | full`.
 Click it to open a popup with overview, monthly/yearly/daily statistics and the
 break-even forecast.
+
+| Card | Popup: overview | Popup: months | Popup: forecast |
+|---|---|---|---|
+| ![Card](https://raw.githubusercontent.com/PXLJAKE/ROI-Tracker/main/docs/assets/screenshots/card-full.png) | ![Overview](https://raw.githubusercontent.com/PXLJAKE/ROI-Tracker/main/docs/assets/screenshots/popup-overview.png) | ![Months](https://raw.githubusercontent.com/PXLJAKE/ROI-Tracker/main/docs/assets/screenshots/popup-months.png) | ![Forecast](https://raw.githubusercontent.com/PXLJAKE/ROI-Tracker/main/docs/assets/screenshots/popup-forecast.png) |
 
 **Install:** search for **ROI Tracker** in HACS (it is part of the HACS default
 list), download it and restart HA, then add **ROI Tracker** under *Settings →
