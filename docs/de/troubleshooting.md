@@ -9,6 +9,7 @@
 | Dieser Sensor hat keine Langzeitstatistik (state_class fehlt) und kann nicht verwendet werden. | Energie-Sensor ohne `state_class` | Einen kumulierten kWh-Zähler wählen, der auch im Energie-Dashboard funktioniert |
 | Jeder Sensor darf nur einmal ausgewählt werden. | Derselbe Sensor in zwei Feldern | Jedem Feld einen eigenen Sensor zuordnen |
 | Batterie geladen und Batterie entladen bitte gemeinsam angeben (oder beide leer lassen). | Nur eines der beiden Batterie-Felder gefüllt | Beide angeben oder beide leer lassen |
+| Für einen Zählerwechsel bitte den aktuellen Einspeise-Sensor, den früheren Zähler und den Stichtag gemeinsam angeben … | Nur eines der beiden Felder gefüllt | Beide angeben oder beide leer lassen, siehe [Zählerwechsel](configuration.md#zahlerwechsel-bei-der-einspeisung) |
 | Bitte mindestens einen Sensor auswählen. | Pflicht-Sensor fehlt | Pflichtfeld füllen, siehe [Schritt 2](configuration.md#schritt-2-energie-sensoren) |
 
 ## Dashboard-Karte
@@ -51,7 +52,14 @@ Die Werte erscheinen, sobald Home Assistant die erste Stunde der Statistik kompi
   nach dem Startdatum angelegt wurde. Auf 0.5.1 oder neuer aktualisieren.
 - **Ersparnis 0 € in älteren Zeiträumen mit dynamischem Preis:** In Versionen vor 0.5.0 möglich.
   Aktualisieren und einen Festpreis als Ersatz eintragen.
-- **Preislücken:** Fehlten für einzelne Stunden Preisdaten, zeigt das Detail-Popup unter **Übersicht** einen Hinweis mit der Anzahl der Stunden. Dort wurde der letzte bekannte Preis bzw. der Festpreis verwendet.
+- **Preislücken:** Fehlten für einzelne Stunden Preisdaten, zeigt das Detail-Popup unter **Übersicht** einen Hinweis mit der Anzahl der Stunden. Dort wurde ein Ersatzpreis verwendet: Tagesmittel, letzter bekannter Preis oder Festpreis.
+- **Ersparnis nach einer Neuberechnung plötzlich anders:** In Versionen vor 0.6.0 gingen bei einem Preis-Sensor
+  ohne Langzeitstatistik ältere echte Preise verloren. Ab 0.6.0 werden sie gemerkt.
+- **Werte 1000-fach zu hoch:** In Versionen vor 0.6.0 bei Zählern in Wh. Auf 0.6.0 oder neuer aktualisieren.
+- **Stunden ohne Einspeise-Daten:** Der Einspeise-Zähler hat keine Statistik geliefert. Nach einem Zählertausch
+  den [Zählerwechsel](configuration.md#zahlerwechsel-bei-der-einspeisung) eintragen.
+- **Falscher Preis-Sensor war eingestellt:** Sensor korrigieren und mit `reset_prices: true`
+  [neu berechnen](usage.md#neu-berechnen).
 
 ## Logs
 

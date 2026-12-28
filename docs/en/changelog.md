@@ -5,6 +5,24 @@ All versions with downloads are listed under
 in German; this page is a translation. After every update restart Home Assistant and reload the
 browser once with **Ctrl+F5**.
 
+## v0.6.0 (2026-12-28)
+
+**Prices are kept, meter change and Wh meters** ([release](https://github.com/PXLJAKE/ROI-Tracker/releases/tag/v0.6.0))
+
+- **Real electricity prices are kept:** ROI Tracker remembers every hourly price it has read. Previously, with
+  price sensors without long-term statistics, every recalculation lost all prices older than about 10 days.
+  This also makes switching from a dynamic tariff to a fixed price work.
+- **Meter change:** a previous meter and a switch date can be set for the grid export. Even a deleted sensor
+  can be selected as long as Home Assistant still has its statistics.
+- **Wh and MWh meters** are converted to kWh automatically. Previously a Wh meter counted 1000 times too much.
+- **Failed export meter:** with “PV production − export”, hours with production but without export meter data no
+  longer count entirely as self-consumption. They are left out, and the detail popup shows how many.
+- **Settings:** a notice for price sensors without long-term statistics. Optional fields such as the price
+  sensor can now really be cleared.
+- **Action `roi_tracker.recalculate`:** the new option `reset_prices` discards the remembered prices.
+- Every system is recalculated once automatically after the update. Days without a real hourly price use the
+  daily average price from the previous calculation.
+
 ## v0.5.1 (2026-11-22)
 
 **Correct values before the first PV meter and with price gaps** ([release](https://github.com/PXLJAKE/ROI-Tracker/releases/tag/v0.5.1))

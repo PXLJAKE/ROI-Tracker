@@ -32,7 +32,11 @@ async def async_get_statistics(
     period: str,
     stat_type: str,
 ) -> dict[str, dict[datetime, float]]:
-    """Liefert {statistic_id: {Periodenbeginn (UTC): Wert}} für ``change`` oder ``mean``."""
+    """Liefert {statistic_id: {Periodenbeginn (UTC): Wert}} für ``change`` oder ``mean``.
+
+    Energie (``change``) kommt immer in kWh, auch von Wh- oder MWh-Zählern.
+    Preise (``mean``) bleiben in der Einheit des Sensors.
+    """
     if not statistic_ids or start >= end:
         return {}
     try:
@@ -48,7 +52,7 @@ async def async_get_statistics(
             end,
             statistic_ids,
             period,
-            None,
+            {"energy": "kWh"} if stat_type == "change" else None,
             {stat_type},
         )
     except Exception as err:  # noqa: BLE001 - defensiv

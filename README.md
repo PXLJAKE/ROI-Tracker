@@ -68,7 +68,12 @@ Rückrechnung stundengenau. Ohne Statistik wird der Preis aus der Zustands-Histo
 gelesen (Standard: die letzten 10 Tage); für ältere Zeiträume wird der Festpreis
 verwendet. Deshalb verlangt die Einrichtung bei einem solchen Sensor (z. B.
 `sensor.tibber_current_price`) und einem Startdatum, das älter als 10 Tage ist,
-einen Festpreis als Ersatz.
+einen Festpreis als Ersatz. Einmal gelesene Stundenpreise merkt sich ROI Tracker,
+sie bleiben bei jeder Neuberechnung erhalten.
+
+**Wechsel vom dynamischen Tarif zum Festpreis:** Am genauesten ist ein Template-Sensor
+mit `state_class: measurement`, der bis zum Wechseltag den dynamischen und danach den
+festen Preis liefert. Die gemerkten Preise des alten Sensors bleiben erhalten.
 
 **Mehrere PV-Strings / Wechselrichter:** Bei „PV-Erzeugung − Einspeisung“ können
 mehrere Erzeugungs-Zähler gewählt werden, sie werden addiert. Am genauesten sind
@@ -103,8 +108,13 @@ Voraussetzung: Home Assistant 2025.1 oder neuer, Recorder aktiv.
 - Einspeisevergütung (€/kWh, z. B. `0.082`)
 
 **Schritt 2 – Energie-Sensoren** passend zur Berechnungsart. Es gehen nur
-kumulierte kWh-Zähler mit Langzeitstatistik (`state_class`) – also genau die
-Sensoren, die auch im Energie-Dashboard funktionieren.
+kumulierte Energiezähler mit Langzeitstatistik (`state_class`) – also genau die
+Sensoren, die auch im Energie-Dashboard funktionieren. Zähler in Wh oder MWh werden
+automatisch in kWh umgerechnet.
+
+**Zählerwechsel:** Wurde der Einspeise-Zähler getauscht, gibst du zusätzlich den
+früheren Zähler und den Stichtag an. Fehlen bei „PV-Erzeugung − Einspeisung“ Daten des
+Einspeise-Zählers, werden diese Stunden ausgelassen und im Detail-Popup gemeldet.
 
 Alles lässt sich später unter **Konfigurieren** ändern.
 
@@ -162,6 +172,7 @@ target:
   entity_id: sensor.<anlage>_gesamtertrag
 data:
   start_date: "2025-01-01"   # optional, wird in der Anlage gespeichert
+  reset_prices: false        # optional, true verwirft auch die gemerkten Stundenpreise
 ```
 
 ## ⬆️ Update von 0.3.x
@@ -222,7 +233,11 @@ Devices & Services*. Fallback for older HACS versions: add
 
 Several PV production meters (strings/inverters) can be selected and are added up.
 A price sensor without long-term statistics only covers the last ~10 days, so a
-fixed fallback price is required for older start dates.
+fixed fallback price is required for older start dates. Hourly prices that have been
+read once are remembered and survive every recalculation, so you can switch from a
+dynamic to a fixed tariff. Meters in Wh or MWh are converted to kWh. After replacing
+the export meter, set the previous meter and the switch date. With *PV production −
+export*, hours without export meter data are left out and reported in the popup.
 
 ## 📄 Lizenz / License
 

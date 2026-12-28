@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import os
 import sys
+import types
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -282,3 +283,182 @@ def test_hours_before_production_meter_existed_do_not_go_negative() -> None:
     # Einspeisung aller 60 Stunden wird vergütet
     assert c.data["export_kwh"] == 60.0
     assert c.days["2026-05-01"]["self_kwh"] == 0.0
+
+
+# ── 0.6: Preisspeicher, Zählerwechsel, fehlende Einspeisung ───────────────────
+
+END_UTC = datetime(2026, 5, 3, 10, 0, tzinfo=UTC)
+STORE_KEY = "roi_tracker_v2_abc"
+PV_CFG = {
+    **BASE_CFG,
+    "calc_mode": "pv",
+    "consumption_sensor": None,
+    "grid_import_sensor": None,
+    "production_sensor": ["sensor.pv"],
+    "price_sensor": None,
+    "price_fixed": 0.30,
+}
+
+
+def test_history_reads_energy_in_kwh_and_leaves_price_units() -> None:
+    """Ein Wh-Zähler mit 1000 Wh je Stunde ergibt 1,0 kWh."""
+    calls = []
+
+    def statistics_during_period(hass, start, end, ids, period, units, types):
+        calls.append(units)
+        factor = 0.001 if (units or {}).get("energy") == "kWh" else 1
+        kind = next(iter(types))
+        return {"sensor.wh": [{"start": START_UTC.timestamp(), kind: 1000.0 * factor}]}
+
+    async def run(func, *args):
+        return func(*args)
+
+    recorder = types.ModuleType("homeassistant.components.recorder")
+    recorder.get_instance = lambda hass: types.SimpleNamespace(async_add_executor_job=run)
+    statistics = types.ModuleType("homeassistant.components.recorder.statistics")
+    statistics.statistics_during_period = statistics_during_period
+    modules = {
+        "homeassistant.components": types.ModuleType("homeassistant.components"),
+        "homeassistant.components.recorder": recorder,
+        "homeassistant.components.recorder.statistics": statistics,
+    }
+    sys.modules.update(modules)
+    try:
+        read = sys.modules["rt.history"].async_get_statistics
+        args = (None, START_UTC, END_UTC, {"sensor.wh"}, "hour")
+        energy = asyncio.run(read(*args, "change"))
+        price = asyncio.run(read(*args, "mean"))
+    finally:
+        for name in modules:
+            sys.modules.pop(name)
+    assert energy == {"sensor.wh": {START_UTC: 1.0}}
+    assert price == {"sensor.wh": {START_UTC: 1000.0}}
+    assert calls == [{"energy": "kWh"}, None]
+
+
+def test_real_prices_survive_recalculation_and_change_of_price_sensor() -> None:
+    rec = _standard_recorder()
+    rec.mean.clear()
+    rec.points["sensor.price"] = [(START_UTC - H, 0.40)]
+    hass, entry, _ = _setup(cfg={**BASE_CFG, "price_fixed": 0.20}, recorder=rec)
+    c = asyncio.run(_run(hass, entry))
+    assert c.data["savings"] == round(60 * 1.5 * 0.40, 2)
+
+    # Der Recorder hat die Zustände gelöscht
+    rec.points.clear()
+    asyncio.run(c.async_recalculate())
+    assert c.data["savings"] == 36.0
+    assert c.missing_price_hours == 0
+
+    # Wechsel auf einen anderen Sensor und auf reinen Festpreis
+    hass.states["sensor.new"] = ha_stubs.State("0.10", {"unit_of_measurement": "EUR/kWh"})
+    rec.fill_mean("sensor.new", 0.10, START_UTC, END_UTC)
+    entry.options = {"price_sensor": "sensor.new"}
+    assert asyncio.run(_run(hass, entry)).data["savings"] == 36.0
+    entry.options = {"price_sensor": None, "price_fixed": 0.10}
+    c = asyncio.run(_run(hass, entry))
+    assert c.data["savings"] == 36.0
+
+    # Ausdrücklich verworfen: Festpreis gilt überall
+    asyncio.run(c.async_recalculate(reset_prices=True))
+    assert c.data["savings"] == 9.0
+
+
+def test_substitute_prices_are_not_remembered() -> None:
+    """Ein korrigierter Festpreis wirkt weiterhin rückwirkend."""
+    rec = _standard_recorder()
+    rec.mean.clear()
+    hass, entry, _ = _setup(cfg={**BASE_CFG, "price_fixed": 0.20}, recorder=rec)
+    assert asyncio.run(_run(hass, entry)).data["savings"] == 18.0
+    entry.options = {"price_fixed": 0.30}
+    c = asyncio.run(_run(hass, entry))
+    assert c.data["savings"] == 27.0
+    assert c.missing_price_hours == 60
+
+
+def test_price_with_unknown_unit_is_not_remembered() -> None:
+    hass, entry, _ = _setup(recorder=_standard_recorder())
+    del hass.states["sensor.price"]
+    c = asyncio.run(_run(hass, entry))
+    assert c.data["savings"] == 27.0
+    assert ha_stubs.Store.DATA[STORE_KEY]["prices"] == {}
+
+
+def test_upgrade_keeps_day_average_of_old_store_until_real_prices_exist() -> None:
+    rec = _standard_recorder()
+    rec.mean.clear()
+    hass, entry, _ = _setup(cfg={**BASE_CFG, "price_fixed": 0.20}, recorder=rec)
+    ha_stubs.Store.DATA[STORE_KEY] = {
+        "config_hash": "0.5.1",
+        "days": {"2026-05-01": {"self_kwh": 36.0, "savings": 18.0}},
+    }
+    # 01.05. aus dem Mittel (0,50 €), danach zuletzt bekannter Preis
+    c = asyncio.run(_run(hass, entry))
+    assert c.days["2026-05-01"]["savings"] == 18.0
+    assert c.missing_price_hours == 60
+
+    # Später nachgetragene Statistik hat Vorrang vor dem Mittel
+    rec.fill_mean("sensor.price", 0.40, START_UTC, END_UTC)
+    asyncio.run(c.async_recalculate())
+    assert c.data["savings"] == 36.0
+    assert c.missing_price_hours == 0
+
+
+def test_upgrade_with_fixed_price_only_does_not_freeze_old_price() -> None:
+    hass, entry, _ = _setup(
+        cfg={**BASE_CFG, "price_sensor": None, "price_fixed": 0.30},
+        recorder=_standard_recorder(),
+    )
+    ha_stubs.Store.DATA[STORE_KEY] = {
+        "days": {"2026-05-01": {"self_kwh": 36.0, "savings": 18.0}}
+    }
+    assert asyncio.run(_run(hass, entry)).data["savings"] == 27.0
+
+
+def test_export_meter_change_at_date() -> None:
+    rec = FakeRecorder()
+    rec.fill_hours("sensor.pv", 3.0, START_UTC, END_UTC)
+    # Beide Zähler laufen durchgehend; je Seite darf nur einer zählen.
+    rec.fill_hours("sensor.old", 1.0, START_UTC, END_UTC)
+    rec.fill_hours("sensor.export", 2.0, START_UTC, END_UTC)
+    rec.five["sensor.old"] = {END_UTC: 5.0}
+    rec.five["sensor.export"] = {END_UTC: 0.5}
+    rec.five["sensor.pv"] = {END_UTC: 0.75}
+    cfg = {
+        **PV_CFG,
+        "export_sensor_previous": "sensor.old",
+        "export_switch_date": "2026-05-02",
+    }
+    hass, entry, _ = _setup(cfg=cfg, recorder=rec)
+    c = asyncio.run(_run(hass, entry))
+    # 01.05. (lokal): 24 h × 1 kWh alt; danach 36 h × 2 kWh neu; live 0,5 kWh
+    assert c.days["2026-05-01"]["export_kwh"] == 24.0
+    assert c.days["2026-05-02"]["export_kwh"] == 48.0
+    assert c.data["export_kwh"] == 96.5
+    assert c.data["self_kwh"] == 24 * 2 + 36 * 1 + 0.25
+    assert c.missing_export_hours == 0
+
+
+def test_pv_hours_without_export_row_are_reported_not_counted() -> None:
+    rec = FakeRecorder()
+    gap = START_UTC + 24 * H
+    rec.fill_hours("sensor.pv", 3.0, START_UTC, gap + 10 * H)
+    rec.fill_hours("sensor.pv", 0.0, gap + 10 * H, END_UTC)  # Nacht: keine Erzeugung
+    rec.fill_hours("sensor.dis", 0.5, START_UTC, END_UTC)
+    rec.fill_hours("sensor.chg", 0.0, START_UTC, END_UTC)
+    rec.fill_hours("sensor.export", 1.0, START_UTC, gap)
+    rec.five["sensor.pv"] = {END_UTC: 0.75}
+    cfg = {
+        **PV_CFG,
+        "battery_charge_sensor": "sensor.chg",
+        "battery_discharge_sensor": "sensor.dis",
+    }
+    hass, entry, _ = _setup(cfg=cfg, recorder=rec)
+    c = asyncio.run(_run(hass, entry))
+    # 24 h vollständig; 10 h mit Erzeugung ohne Einspeise-Zeile entfallen;
+    # 26 h ohne Erzeugung zählen weiter (nur Batterie).
+    assert c.data["self_kwh"] == 24 * 2.5 + 26 * 0.5
+    assert c.missing_export_hours == 10
+    assert c.export()["missing_export_hours"] == 10
+    # Neustart: Zähler bleibt, wird nicht doppelt gezählt
+    assert asyncio.run(_run(hass, entry)).missing_export_hours == 10

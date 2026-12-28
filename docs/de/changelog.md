@@ -4,6 +4,25 @@ Alle Versionen mit Download stehen unter
 [GitHub Releases](https://github.com/PXLJAKE/ROI-Tracker/releases). Nach jedem Update
 Home Assistant neu starten und den Browser einmal mit **Strg+F5** neu laden.
 
+## v0.6.0 (28.12.2026)
+
+**Preise bleiben erhalten, Zählerwechsel und Wh-Zähler** ([Release](https://github.com/PXLJAKE/ROI-Tracker/releases/tag/v0.6.0))
+
+- **Echte Strompreise bleiben erhalten:** ROI Tracker merkt sich jeden gelesenen Stundenpreis. Bisher gingen
+  bei Preis-Sensoren ohne Langzeitstatistik bei jeder Neuberechnung alle Preise verloren, die älter als
+  etwa 10 Tage waren. So klappt auch der Wechsel vom dynamischen Tarif zum Festpreis.
+- **Zählerwechsel:** Für die Einspeisung lassen sich ein früherer Zähler und ein Stichtag angeben. Auch ein
+  schon gelöschter Sensor ist wählbar, solange Home Assistant seine Statistik noch hat.
+- **Wh- und MWh-Zähler** werden automatisch in kWh umgerechnet. Vorher zählte ein Wh-Zähler 1000-fach.
+- **Ausgefallener Einspeise-Zähler:** Bei „PV-Erzeugung − Einspeisung“ zählen Stunden mit Erzeugung, aber ohne
+  Daten des Einspeise-Zählers nicht mehr komplett als Eigenverbrauch. Sie werden ausgelassen, und das
+  Detail-Popup nennt ihre Anzahl.
+- **Einstellungen:** Hinweis bei einem Preis-Sensor ohne Langzeitstatistik. Optionale Felder wie der
+  Preis-Sensor lassen sich jetzt wirklich leeren.
+- **Aktion `roi_tracker.recalculate`:** Neue Option `reset_prices` verwirft die gemerkten Preise.
+- Nach dem Update wird jede Anlage einmal automatisch neu berechnet. Für Tage ohne echten Stundenpreis gilt
+  dabei der Tagesmittelpreis aus der bisherigen Berechnung.
+
 ## v0.5.1 (22.11.2026)
 
 **Korrekte Werte vor dem ersten PV-Zähler und bei Preis-Lücken** ([Release](https://github.com/PXLJAKE/ROI-Tracker/releases/tag/v0.5.1))

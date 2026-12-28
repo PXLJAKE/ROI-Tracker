@@ -35,15 +35,26 @@ Bei „Hausverbrauch − Netzbezug“ ist eine Batterie automatisch korrekt enth
 - **Ohne Langzeitstatistik** (z. B. `sensor.tibber_current_price`): Der Preis wird aus der
   Zustands-Historie gelesen (Standard: die letzten 10 Tage). Liegt das Startdatum mehr als
   10 Tage zurück, verlangt die Einrichtung deshalb einen **Festpreis als Ersatz**.
+- **Gemerkte Preise:** Jeden gelesenen Stundenpreis speichert ROI Tracker selbst. Bei einer Neuberechnung
+  gilt zuerst dieser Preis, danach Statistik, Historie und Ersatzpreis. Ersatzpreise werden nicht gemerkt,
+  ein korrigierter Festpreis wirkt also weiterhin rückwirkend.
 - **Lücken in den Preisdaten:** Für eine Stunde ohne Preis gilt der zuletzt bekannte Preis.
   Vor dem ersten bekannten Preis wird höchstens **6 Stunden** rückwärts aufgefüllt, davor gilt
   der Festpreis. Ohne Festpreis wird der erste bekannte Preis verwendet.
 
+#### Vom dynamischen Tarif zum Festpreis
+
+Am genauesten ist ein Template-Sensor mit `state_class: measurement`, der bis zum Wechseltag den dynamischen
+und danach den festen Preis liefert. Trage ihn als Preis-Sensor ein. Bereits gemerkte Preise des alten
+Sensors bleiben erhalten. Leerst du stattdessen den Preis-Sensor und trägst nur einen Festpreis ein, gilt
+dieser für alle Stunden ohne gemerkten Preis, auch für vergangene.
+
 ## Schritt 2: Energie-Sensoren
 
-Alle Energie-Sensoren müssen **kumulierte kWh-Zähler mit Langzeitstatistik** sein
+Alle Energie-Sensoren müssen **kumulierte Energiezähler mit Langzeitstatistik** sein
 (`device_class: energy` und eine `state_class`), also genau die Sensoren, die auch im
-Energie-Dashboard funktionieren. Jeder Sensor darf nur einmal gewählt werden.
+Energie-Dashboard funktionieren. Zähler in Wh oder MWh werden automatisch in kWh umgerechnet.
+Jeder Sensor darf nur einmal gewählt werden.
 
 === "Hausverbrauch − Netzbezug"
 
@@ -73,6 +84,23 @@ Energie-Dashboard funktionieren. Jeder Sensor darf nur einmal gewählt werden.
     | Batterie entladen (kWh) | nein | Nur angeben, wenn der Eigenverbrauch die Batterie **nicht** bereits enthält |
     | Einspeisung (kWh) | nein | Export-Zähler, nötig für den Einspeiseertrag |
 
+### Zählerwechsel bei der Einspeisung
+
+Wurde der Einspeise-Zähler getauscht, trägst du den neuen als „Einspeisung“ ein und dazu:
+
+| Feld | Bedeutung |
+|---|---|
+| Früherer Einspeise-Zähler | Zählt bis zum Tag vor dem Stichtag. Auch ein gelöschter Sensor ist wählbar, solange Home Assistant seine Statistik noch hat |
+| Neuer Zähler gilt ab | Stichtag, der erste Tag des neuen Zählers |
+
+Beide Felder gehören zusammen. Ohne Zählerwechsel bleiben sie leer.
+
+### Fehlende Daten des Einspeise-Zählers
+
+Bei „PV-Erzeugung − Einspeisung“ wird eine Stunde mit Erzeugung, aber ohne Daten des Einspeise-Zählers
+nicht mitgerechnet, weil der Eigenverbrauch unbekannt ist. Das Detail-Popup zeigt unter **Übersicht** die
+Anzahl dieser Stunden.
+
 ## Nachträglich ändern
 
 Alle Einstellungen lassen sich unter **Einstellungen → Geräte & Dienste → ROI Tracker →
@@ -81,7 +109,7 @@ Konfigurieren** ändern.
 ![Einstellungen einer Anlage](../assets/screenshots/options.png){ width="420" }
 
 Änderungen an Startdatum, Berechnungsart, Sensoren oder Preisen
-lösen automatisch eine **komplette Neuberechnung** ab dem Startdatum aus. Eine Änderung
+lösen automatisch eine **komplette Neuberechnung** ab dem Startdatum aus. Gemerkte Stundenpreise bleiben dabei erhalten. Eine Änderung
 der Anschaffungskosten ändert nur ROI, Amortisation und Prognose; die Tageswerte bleiben.
 
 Probleme bei der Einrichtung: siehe [Fehlersuche](troubleshooting.md#fehlermeldungen-bei-der-einrichtung).

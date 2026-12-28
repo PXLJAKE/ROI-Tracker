@@ -22,7 +22,7 @@ Wandlungsverluste, der Eigenverbrauch fällt dann typisch 3–5 % zu hoch aus.
 Ja. Wähle den Preis-Sensor als „Dynamischer Strompreis“. Die Einheit (€/kWh, ct/kWh, €/MWh)
 wird automatisch erkannt. Hat der Sensor keine Langzeitstatistik (z. B.
 `sensor.tibber_current_price`), sind Stundenpreise nur für etwa die letzten 10 Tage vorhanden.
-Für ältere Zeiträume trägst du einen Festpreis als Ersatz ein; bei einem Startdatum, das älter
+Ab der Einrichtung merkt sich ROI Tracker die Preise selbst. Für ältere Zeiträume trägst du einen Festpreis als Ersatz ein; bei einem Startdatum, das älter
 als 10 Tage ist, verlangt die Einrichtung das.
 
 ## Warum ist der Eigenverbrauch einer Stunde manchmal negativ?

@@ -21,33 +21,45 @@
           "reward_fixed": "E.g. 0.082 for 8.2 ct/kWh. 0 if you get no feed-in tariff."
         }
       },
+      "price_warning": {
+        "title": "Price sensor without long-term statistics",
+        "description": "{sensor} has no state_class, so Home Assistant only keeps its values for about 10 days. ROI Tracker remembers the hourly prices itself from now on, but older real prices can no longer be loaded: a substitute price is used there, e.g. the fixed price.\n\nA sensor with long-term statistics (state_class: measurement) is better. “Submit” continues anyway."
+      },
       "sensors_house": {
         "title": "Sensors: house consumption & grid import",
-        "description": "Savings per hour = (house consumption − grid import) × price. A battery is automatically handled correctly. All sensors must be cumulative kWh meters (as in the energy dashboard).",
+        "description": "Savings per hour = (house consumption − grid import) × price. A battery is automatically handled correctly. All sensors must be cumulative energy meters in Wh, kWh or MWh (as in the energy dashboard).",
         "data": {
           "consumption_sensor": "Total house consumption (kWh)",
           "grid_import_sensor": "Grid import (kWh)",
-          "export_sensor": "Grid export (kWh)"
+          "export_sensor": "Grid export (kWh)",
+          "export_sensor_previous": "Previous export meter (after a meter change)",
+          "export_switch_date": "New meter applies from"
         },
         "data_description": {
           "consumption_sensor": "Total power consumption of the house – from PV, battery or grid.",
           "export_sensor": "Energy fed into the grid (export meter). Optional – required for feed-in revenue. In the energy dashboard: Electricity grid → Return to grid.",
-          "grid_import_sensor": "Energy bought from the grid – the import meter, NOT the export. In the energy dashboard: Electricity grid → Grid consumption."
+          "grid_import_sensor": "Energy bought from the grid – the import meter, NOT the export. In the energy dashboard: Electricity grid → Grid consumption.",
+          "export_sensor_previous": "Optional – only after a meter change. Before the switch date this meter counts, from that date on the sensor above. Deleted sensors can be selected too, as long as Home Assistant still has their statistics.",
+          "export_switch_date": "First day on which the new meter counts."
         }
       },
       "sensors_pv": {
         "title": "Sensors: PV production & export",
-        "description": "Self-consumption per hour = PV production − export + battery discharge − battery charge. All sensors must be cumulative kWh meters (as in the energy dashboard).",
+        "description": "Self-consumption per hour = PV production − export + battery discharge − battery charge. All sensors must be cumulative energy meters in Wh, kWh or MWh (as in the energy dashboard).",
         "data": {
           "production_sensor": "PV production (kWh) – one or more meters",
           "export_sensor": "Grid export (kWh)",
+          "export_sensor_previous": "Previous export meter (after a meter change)",
+          "export_switch_date": "New meter applies from",
           "battery_charge_sensor": "Battery charged (kWh)",
           "battery_discharge_sensor": "Battery discharged (kWh)"
         },
         "data_description": {
           "battery_charge_sensor": "Optional – only together with “battery discharged”.",
           "battery_discharge_sensor": "Optional – only together with “battery charged”.",
-          "production_sensor": "Several strings or inverters are added up. Prefer the inverter's AC meter; DC string meters still include conversion losses."
+          "production_sensor": "Several strings or inverters are added up. Prefer the inverter's AC meter; DC string meters still include conversion losses.",
+          "export_sensor_previous": "Optional – only after a meter change. Before the switch date this meter counts, from that date on the sensor above. Deleted sensors can be selected too, as long as Home Assistant still has their statistics.",
+          "export_switch_date": "First day on which the new meter counts."
         }
       },
       "sensors_direct": {
@@ -56,11 +68,15 @@
         "data": {
           "consumption_sensor": "PV self-consumption (kWh)",
           "battery_discharge_sensor": "Battery discharged (kWh)",
-          "export_sensor": "Grid export (kWh)"
+          "export_sensor": "Grid export (kWh)",
+          "export_sensor_previous": "Previous export meter (after a meter change)",
+          "export_switch_date": "New meter applies from"
         },
         "data_description": {
           "consumption_sensor": "PV power used directly – NOT house consumption and NOT grid import.",
-          "battery_discharge_sensor": "Optional – only if self-consumption does NOT already include the battery."
+          "battery_discharge_sensor": "Optional – only if self-consumption does NOT already include the battery.",
+          "export_sensor_previous": "Optional – only after a meter change. Before the switch date this meter counts, from that date on the sensor above. Deleted sensors can be selected too, as long as Home Assistant still has their statistics.",
+          "export_switch_date": "First day on which the new meter counts."
         }
       }
     },
@@ -70,14 +86,15 @@
       "duplicate_sensor": "Each sensor may only be selected once.",
       "battery_pair": "Please provide battery charged and battery discharged together (or leave both empty).",
       "price_fallback_required": "This price sensor has no long-term statistics – hourly prices are missing for periods older than about 10 days. Please enter a fixed price as a fallback (e.g. your average energy price).",
-      "sensor_required": "Please select at least one sensor."
+      "sensor_required": "Please select at least one sensor.",
+      "export_switch_pair": "For a meter change please provide the current export sensor, the previous meter and the switch date together (or leave previous meter and switch date empty)."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Edit system",
-        "description": "Changing the start date, sensors or prices automatically triggers a full recalculation.",
+        "description": "Changing the start date, sensors or prices automatically triggers a full recalculation. Hourly prices already remembered are kept.",
         "data": {
           "name": "Name",
           "investment": "Investment",
@@ -92,39 +109,57 @@
           "price_fixed": "With a price sensor it is only used for periods without price data."
         }
       },
+      "price_warning": {
+        "title": "Price sensor without long-term statistics",
+        "description": "{sensor} has no state_class, so Home Assistant only keeps its values for about 10 days. ROI Tracker remembers the hourly prices itself from now on, but older real prices can no longer be loaded: a substitute price is used there, e.g. the fixed price.\n\nA sensor with long-term statistics (state_class: measurement) is better. “Submit” continues anyway."
+      },
       "sensors_house": {
         "title": "Sensors: house consumption & grid import",
-        "description": "Savings per hour = (house consumption − grid import) × price.",
+        "description": "Savings per hour = (house consumption − grid import) × price.\n\nChanged sensors trigger a full recalculation after saving. Hourly prices already remembered are kept.",
         "data": {
           "consumption_sensor": "Total house consumption (kWh)",
           "grid_import_sensor": "Grid import (kWh)",
-          "export_sensor": "Grid export (kWh)"
+          "export_sensor": "Grid export (kWh)",
+          "export_sensor_previous": "Previous export meter (after a meter change)",
+          "export_switch_date": "New meter applies from"
         },
         "data_description": {
           "grid_import_sensor": "Energy bought from the grid – the import meter, NOT the export. In the energy dashboard: Electricity grid → Grid consumption.",
-          "export_sensor": "Energy fed into the grid (export meter). Optional – required for feed-in revenue. In the energy dashboard: Electricity grid → Return to grid."
+          "export_sensor": "Energy fed into the grid (export meter). Optional – required for feed-in revenue. In the energy dashboard: Electricity grid → Return to grid.",
+          "export_sensor_previous": "Optional – only after a meter change. Before the switch date this meter counts, from that date on the sensor above. Deleted sensors can be selected too, as long as Home Assistant still has their statistics.",
+          "export_switch_date": "First day on which the new meter counts."
         }
       },
       "sensors_pv": {
         "title": "Sensors: PV production & export",
-        "description": "Self-consumption per hour = PV production − export + battery discharge − battery charge.",
+        "description": "Self-consumption per hour = PV production − export + battery discharge − battery charge.\n\nChanged sensors trigger a full recalculation after saving. Hourly prices already remembered are kept.",
         "data": {
           "production_sensor": "PV production (kWh) – one or more meters",
           "export_sensor": "Grid export (kWh)",
+          "export_sensor_previous": "Previous export meter (after a meter change)",
+          "export_switch_date": "New meter applies from",
           "battery_charge_sensor": "Battery charged (kWh)",
           "battery_discharge_sensor": "Battery discharged (kWh)"
         },
         "data_description": {
-          "production_sensor": "Several strings or inverters are added up. Prefer the inverter's AC meter; DC string meters still include conversion losses."
+          "production_sensor": "Several strings or inverters are added up. Prefer the inverter's AC meter; DC string meters still include conversion losses.",
+          "export_sensor_previous": "Optional – only after a meter change. Before the switch date this meter counts, from that date on the sensor above. Deleted sensors can be selected too, as long as Home Assistant still has their statistics.",
+          "export_switch_date": "First day on which the new meter counts."
         }
       },
       "sensors_direct": {
         "title": "Sensors: ready-made self-consumption",
-        "description": "Savings per hour = (self-consumption + battery discharge) × price.",
+        "description": "Savings per hour = (self-consumption + battery discharge) × price.\n\nChanged sensors trigger a full recalculation after saving. Hourly prices already remembered are kept.",
         "data": {
           "consumption_sensor": "PV self-consumption (kWh)",
           "battery_discharge_sensor": "Battery discharged (kWh)",
-          "export_sensor": "Grid export (kWh)"
+          "export_sensor": "Grid export (kWh)",
+          "export_sensor_previous": "Previous export meter (after a meter change)",
+          "export_switch_date": "New meter applies from"
+        },
+        "data_description": {
+          "export_sensor_previous": "Optional – only after a meter change. Before the switch date this meter counts, from that date on the sensor above. Deleted sensors can be selected too, as long as Home Assistant still has their statistics.",
+          "export_switch_date": "First day on which the new meter counts."
         }
       }
     },
@@ -134,7 +169,8 @@
       "duplicate_sensor": "Each sensor may only be selected once.",
       "battery_pair": "Please provide battery charged and battery discharged together (or leave both empty).",
       "price_fallback_required": "This price sensor has no long-term statistics – hourly prices are missing for periods older than about 10 days. Please enter a fixed price as a fallback (e.g. your average energy price).",
-      "sensor_required": "Please select at least one sensor."
+      "sensor_required": "Please select at least one sensor.",
+      "export_switch_pair": "For a meter change please provide the current export sensor, the previous meter and the switch date together (or leave previous meter and switch date empty)."
     }
   },
   "selector": {
@@ -188,6 +224,10 @@
         "start_date": {
           "name": "Start date",
           "description": "Optional: new start date (saved in the system configuration)."
+        },
+        "reset_prices": {
+          "name": "Discard remembered prices",
+          "description": "Also delete the stored hourly prices and read them again, e.g. after using a wrong price sensor. For a sensor without long-term statistics, real prices older than about 10 days are lost for good."
         }
       }
     }

@@ -13,7 +13,13 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
-from .const import ATTR_START_DATE, CONF_START_DATE, DOMAIN, SERVICE_RECALCULATE
+from .const import (
+    ATTR_RESET_PRICES,
+    ATTR_START_DATE,
+    CONF_START_DATE,
+    DOMAIN,
+    SERVICE_RECALCULATE,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -52,21 +58,30 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
     async def _handle_recalculate(call: ServiceCall) -> None:
         start_date = call.data.get(ATTR_START_DATE)
+        reset_prices = call.data.get(ATTR_RESET_PRICES, False)
         for entry in _resolve_entries(hass, call):
             _LOGGER.info("ROI Tracker '%s': rückwirkende Neuberechnung", entry.title)
             # Neues Startdatum in die Optionen schreiben → Reload → die geänderte
             # Konfiguration löst die Neuberechnung aus. Sonst direkt neu rechnen.
+            if reset_prices:
+                await entry.runtime_data.async_recalculate(reset_prices=True)
             if start_date:
                 options = {**entry.data, **entry.options, CONF_START_DATE: start_date.isoformat()}
                 if hass.config_entries.async_update_entry(entry, options=options):
                     continue
-            await entry.runtime_data.async_recalculate()
+            if not reset_prices:
+                await entry.runtime_data.async_recalculate()
 
     hass.services.async_register(
         DOMAIN,
         SERVICE_RECALCULATE,
         _handle_recalculate,
-        schema=cv.make_entity_service_schema({vol.Optional(ATTR_START_DATE): cv.date}),
+        schema=cv.make_entity_service_schema(
+            {
+                vol.Optional(ATTR_START_DATE): cv.date,
+                vol.Optional(ATTR_RESET_PRICES, default=False): cv.boolean,
+            }
+        ),
     )
 
 

@@ -35,15 +35,26 @@ With “house consumption − grid import” a battery is automatically included
 - **Without long-term statistics** (e.g. `sensor.tibber_current_price`): the price is read from the
   state history (default: the last 10 days). If the start date is more than 10 days ago, setup
   therefore requires a **fixed price as a fallback**.
+- **Remembered prices:** ROI Tracker stores every hourly price it has read. A recalculation uses this price
+  first, then statistics, history and the substitute price. Substitute prices are not remembered, so a
+  corrected fixed price still applies retroactively.
 - **Gaps in price data:** an hour without a price uses the last known price. Before the first known
   price, at most **6 hours** are back-filled; before that the fixed price applies. Without a fixed
   price the first known price is used.
 
+#### From a dynamic tariff to a fixed price
+
+The most accurate way is a template sensor with `state_class: measurement` that returns the dynamic price up
+to the day of the change and the fixed price afterwards. Set it as the price sensor. Prices already
+remembered from the old sensor are kept. If you clear the price sensor instead and only enter a fixed price,
+that price applies to all hours without a remembered price, including past ones.
+
 ## Step 2: Energy sensors
 
-All energy sensors must be **cumulative kWh meters with long-term statistics**
+All energy sensors must be **cumulative energy meters with long-term statistics**
 (`device_class: energy` and a `state_class`), exactly the sensors that also work in the
-energy dashboard. Each sensor may only be selected once.
+energy dashboard. Meters in Wh or MWh are converted to kWh automatically. Each sensor may only be
+selected once.
 
 === "House consumption − grid import"
 
@@ -73,6 +84,22 @@ energy dashboard. Each sensor may only be selected once.
     | Battery discharged (kWh) | no | Only if the self-consumption sensor does **not** already include the battery |
     | Grid export (kWh) | no | Export meter, needed for feed-in revenue |
 
+### Changing the export meter
+
+If the export meter was replaced, set the new one as “Grid export” and add:
+
+| Field | Meaning |
+|---|---|
+| Previous export meter | Counts up to the day before the switch date. A deleted sensor can be selected too, as long as Home Assistant still has its statistics |
+| New meter applies from | Switch date, the first day of the new meter |
+
+Both fields belong together. Without a meter change they stay empty.
+
+### Missing export meter data
+
+With “PV production − export”, an hour with production but without export meter data is not included,
+because self-consumption is unknown. The detail popup shows the number of these hours under **Overview**.
+
 ## Changing settings later
 
 All settings can be changed under **Settings → Devices & services → ROI Tracker →
@@ -81,7 +108,7 @@ Configure**.
 <img src="../../assets/screenshots/options.png" alt="Edit system dialog" width="420">
 
 Changing the start date, calculation mode, sensors or prices automatically triggers
-a **full recalculation** from the start date. Changing the investment only changes ROI,
+a **full recalculation** from the start date. Remembered hourly prices are kept. Changing the investment only changes ROI,
 amortization and projection; daily values stay.
 
 Setup problems: see [Troubleshooting](troubleshooting.md#error-messages-during-setup).

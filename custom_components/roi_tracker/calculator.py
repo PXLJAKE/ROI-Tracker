@@ -18,7 +18,7 @@ import calendar
 import math
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 HOUR = timedelta(hours=1)
 # So weit wird ein später bekannter Preis höchstens rückwärts übernommen.
@@ -154,6 +154,52 @@ def fill_prices(
         else:
             out[hour] = None
     return out
+
+
+def pack_prices(prices: dict[datetime, float]) -> dict[str, dict[str, float]]:
+    """Stundenpreise platzsparend für den Speicher: {UTC-Tag: {Stunde: Preis}}."""
+    out: dict[str, dict[str, float]] = {}
+    for hour in sorted(prices):
+        utc = hour.astimezone(timezone.utc)
+        out.setdefault(utc.date().isoformat(), {})[f"{utc.hour:02d}"] = round(prices[hour], 6)
+    return out
+
+
+def unpack_prices(stored: dict[str, dict[str, float]] | None) -> dict[datetime, float]:
+    out: dict[datetime, float] = {}
+    for day, hours in (stored or {}).items():
+        midnight = datetime.fromisoformat(day).replace(tzinfo=timezone.utc)
+        for hour, price in hours.items():
+            out[midnight + int(hour) * HOUR] = float(price)
+    return out
+
+
+def average_day_prices(days: dict[str, dict]) -> dict[str, float]:
+    """Mittlerer Preis je Tag aus gespeicherten Tageswerten (Ersparnis ÷ kWh).
+
+    Speicher aus Versionen vor 0.6 enthalten keine Stundenpreise. Der
+    Tagesmittelwert ist dann das Beste, was vom echten Preis noch übrig ist.
+    Tage mit kaum Eigenverbrauch ergeben kein brauchbares Mittel.
+    """
+    out: dict[str, float] = {}
+    for key, values in days.items():
+        day = Amounts.from_dict(values)
+        if day.self_kwh >= 0.5 and day.savings > 0:
+            out[key] = round(day.savings / day.self_kwh, 6)
+    return out
+
+
+# ── Zählerwechsel ─────────────────────────────────────────────────────────────
+
+
+def switch_series(
+    previous: dict[datetime, float], current: dict[datetime, float], switch: datetime
+) -> dict[datetime, float]:
+    """Alter Zähler vor ``switch``, neuer Zähler ab ``switch``."""
+    return {
+        **{h: v for h, v in previous.items() if h < switch},
+        **{h: v for h, v in current.items() if h >= switch},
+    }
 
 
 # ── Stunden → Tage ────────────────────────────────────────────────────────────

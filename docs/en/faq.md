@@ -22,7 +22,7 @@ losses, so self-consumption is typically 3–5 % too high.
 Yes. Select the price sensor as “Dynamic electricity price”. The unit (€/kWh, ct/kWh, €/MWh)
 is detected automatically. If the sensor has no long-term statistics (e.g.
 `sensor.tibber_current_price`), hourly prices are only available for roughly the last 10 days.
-For older periods you enter a fixed price as a fallback; with a start date older than 10 days,
+From setup on, ROI Tracker remembers the prices itself. For older periods you enter a fixed price as a fallback; with a start date older than 10 days,
 setup requires it.
 
 ## Why is self-consumption of an hour sometimes negative?

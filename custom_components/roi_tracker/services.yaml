@@ -9,3 +9,8 @@ recalculate:
       example: "2025-01-01"
       selector:
         date:
+    reset_prices:
+      required: false
+      default: false
+      selector:
+        boolean:

@@ -1,5 +1,5 @@
 /**
- * ROI Tracker Card  v0.5.1
+ * ROI Tracker Card  v0.6.0
  *
  *   type: custom:roi-tracker-card
  *   device: <device_id>            # ROI-Tracker-Anlage
@@ -11,7 +11,7 @@
  * Daten kommen über die WebSocket-API `roi_tracker/data`.
  */
 
-const VERSION = "0.5.1";
+const VERSION = "0.6.0";
 const REFRESH_MS = 5 * 60 * 1000;
 const VARIANTS = ["mini", "compact", "standard", "full"];
 
@@ -52,7 +52,8 @@ const TXT = {
       ? `noch ${Math.max(1, Math.round(yrs * 12))} Monate`
       : `noch ${f.num(yrs, 1)} Jahre`,
     actual: "Erreicht", projected: "Prognose",
-    missing_prices: (n) => `Für ${n} Stunden lagen keine Preisdaten vor – dort wurde der letzte bekannte Preis bzw. der Festpreis verwendet.`,
+    missing_prices: (n) => `Für ${n} Stunden lagen keine Preisdaten vor – dort wurde ein Ersatzpreis verwendet (Tagesmittel, letzter bekannter Preis oder Festpreis).`,
+    missing_export: (n) => `Für ${n} Stunden mit PV-Erzeugung fehlen Daten des Einspeise-Zählers – diese Stunden sind nicht mitgerechnet.`,
     editor_device: "Anlage", editor_variant: "Darstellung", editor_title: "Titel (optional)",
     editor_none: "— Anlage wählen —", editor_no_dev: "Keine ROI-Tracker-Anlage gefunden – zuerst die Integration einrichten.",
     v_mini: "Mini – eine Zeile", v_compact: "Kompakt – Ertrag & Amortisation",
@@ -89,7 +90,8 @@ const TXT = {
       ? `${Math.max(1, Math.round(yrs * 12))} months left`
       : `${f.num(yrs, 1)} years left`,
     actual: "Actual", projected: "Forecast",
-    missing_prices: (n) => `No price data for ${n} hours – the last known price or the fixed price was used there.`,
+    missing_prices: (n) => `No price data for ${n} hours – a substitute price was used there (daily average, last known price or fixed price).`,
+    missing_export: (n) => `No export meter data for ${n} hours with PV production – these hours are not included.`,
     editor_device: "System", editor_variant: "Layout", editor_title: "Title (optional)",
     editor_none: "— select system —", editor_no_dev: "No ROI Tracker system found – set up the integration first.",
     v_mini: "Mini – single line", v_compact: "Compact – return & amortization",
@@ -793,7 +795,8 @@ class RoiTrackerDialog extends HTMLElement {
         <div><span>${t.price_source}</span><b>${d.price_source === "sensor" ? t.price_sensor : t.price_fixed}${d.current_price != null ? ` · ${f.money(d.current_price, 3)}/kWh` : ""}</b></div>
         <div><span>${t.data_since}</span><b>${f.date(k.data_since)}</b></div>
       </div>
-      ${d.missing_price_hours > 0 ? `<div class="note">${t.missing_prices(d.missing_price_hours)}</div>` : ""}`;
+      ${d.missing_price_hours > 0 ? `<div class="note">${t.missing_prices(d.missing_price_hours)}</div>` : ""}
+      ${d.missing_export_hours > 0 ? `<div class="note">${t.missing_export(d.missing_export_hours)}</div>` : ""}`;
   }
 
   // ── Monate / Tage ──────────────────────────────────────────────────────────
