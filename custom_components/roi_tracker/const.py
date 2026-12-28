@@ -17,6 +17,9 @@ CONF_MODE: Final = "calc_mode"
 CONF_CONSUMPTION_SENSOR: Final = "consumption_sensor"  # Hausverbrauch bzw. Eigenverbrauch
 CONF_GRID_IMPORT_SENSOR: Final = "grid_import_sensor"  # Netzbezug
 CONF_EXPORT_SENSOR: Final = "export_sensor"  # Einspeisung
+# Zählerwechsel: bis zum Tag vor dem Stichtag gilt der alte Einspeise-Zähler
+CONF_EXPORT_SENSOR_PREVIOUS: Final = "export_sensor_previous"
+CONF_EXPORT_SWITCH_DATE: Final = "export_switch_date"
 CONF_PRODUCTION_SENSOR: Final = "production_sensor"  # PV-Erzeugung
 CONF_BATTERY_CHARGE_SENSOR: Final = "battery_charge_sensor"
 CONF_BATTERY_DISCHARGE_SENSOR: Final = "battery_discharge_sensor"
@@ -30,6 +33,7 @@ ENERGY_SENSOR_KEYS: Final = (
     CONF_CONSUMPTION_SENSOR,
     CONF_GRID_IMPORT_SENSOR,
     CONF_EXPORT_SENSOR,
+    CONF_EXPORT_SENSOR_PREVIOUS,
     CONF_PRODUCTION_SENSOR,
     CONF_BATTERY_CHARGE_SENSOR,
     CONF_BATTERY_DISCHARGE_SENSOR,
@@ -41,6 +45,7 @@ CALC_KEYS: Final = (
     CONF_START_DATE,
     CONF_MODE,
     *ENERGY_SENSOR_KEYS,
+    CONF_EXPORT_SWITCH_DATE,
     CONF_PRICE_SENSOR,
     CONF_PRICE_FIXED,
     CONF_FEED_IN_TARIFF,
@@ -63,10 +68,12 @@ MODE_SENSORS: Final = {
         (CONF_CONSUMPTION_SENSOR, True),
         (CONF_GRID_IMPORT_SENSOR, True),
         (CONF_EXPORT_SENSOR, False),
+        (CONF_EXPORT_SENSOR_PREVIOUS, False),
     ),
     MODE_PV: (
         (CONF_PRODUCTION_SENSOR, True),
         (CONF_EXPORT_SENSOR, True),
+        (CONF_EXPORT_SENSOR_PREVIOUS, False),
         (CONF_BATTERY_CHARGE_SENSOR, False),
         (CONF_BATTERY_DISCHARGE_SENSOR, False),
     ),
@@ -74,6 +81,7 @@ MODE_SENSORS: Final = {
         (CONF_CONSUMPTION_SENSOR, True),
         (CONF_BATTERY_DISCHARGE_SENSOR, False),
         (CONF_EXPORT_SENSOR, False),
+        (CONF_EXPORT_SENSOR_PREVIOUS, False),
     ),
 }
 
@@ -97,6 +105,7 @@ DEFAULT_UPDATE_INTERVAL_MINUTES: Final = 5
 
 SERVICE_RECALCULATE: Final = "recalculate"
 ATTR_START_DATE: Final = "start_date"
+ATTR_RESET_PRICES: Final = "reset_prices"
 
 STORAGE_VERSION: Final = 1
 STORAGE_KEY: Final = "roi_tracker_v2_{entry_id}"

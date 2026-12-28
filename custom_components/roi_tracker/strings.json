@@ -21,33 +21,45 @@
           "reward_fixed": "Z. B. 0,082 für 8,2 ct/kWh. 0 wenn du keine Vergütung bekommst."
         }
       },
+      "price_warning": {
+        "title": "Preis-Sensor ohne Langzeitstatistik",
+        "description": "{sensor} hat keine state_class. Home Assistant hebt seine Werte deshalb nur etwa 10 Tage auf. ROI Tracker merkt sich die Stundenpreise ab jetzt selbst, ältere echte Preise lassen sich aber nicht mehr nachladen: Dort gilt ein Ersatzpreis, z. B. der Festpreis.\n\nBesser ist ein Sensor mit Langzeitstatistik (state_class: measurement). Mit „Absenden“ geht es trotzdem weiter."
+      },
       "sensors_house": {
         "title": "Sensoren: Hausverbrauch & Netzbezug",
-        "description": "Ersparnis pro Stunde = (Hausverbrauch − Netzbezug) × Strompreis. Eine Batterie ist damit automatisch korrekt enthalten. Alle Sensoren müssen kumulierte kWh-Zähler sein (wie im Energie-Dashboard).",
+        "description": "Ersparnis pro Stunde = (Hausverbrauch − Netzbezug) × Strompreis. Eine Batterie ist damit automatisch korrekt enthalten. Alle Sensoren müssen kumulierte Energiezähler in Wh, kWh oder MWh sein (wie im Energie-Dashboard).",
         "data": {
           "consumption_sensor": "Hausverbrauch gesamt (kWh)",
           "grid_import_sensor": "Netzbezug (kWh)",
-          "export_sensor": "Einspeisung (kWh)"
+          "export_sensor": "Einspeisung (kWh)",
+          "export_sensor_previous": "Früherer Einspeise-Zähler (nach Zählerwechsel)",
+          "export_switch_date": "Neuer Zähler gilt ab"
         },
         "data_description": {
           "consumption_sensor": "Gesamter Stromverbrauch des Hauses – egal ob aus PV, Batterie oder Netz.",
           "export_sensor": "Ins Netz eingespeiste Energie (Export-Zähler). Optional – nötig für den Einspeiseertrag. Im Energie-Dashboard: Stromnetz → Netzeinspeisung.",
-          "grid_import_sensor": "Aus dem Netz gekaufte Energie – der Import-/Bezugszähler, NICHT die Einspeisung. Im Energie-Dashboard: Stromnetz → Netzbezug."
+          "grid_import_sensor": "Aus dem Netz gekaufte Energie – der Import-/Bezugszähler, NICHT die Einspeisung. Im Energie-Dashboard: Stromnetz → Netzbezug.",
+          "export_sensor_previous": "Optional – nur nach einem Zählerwechsel. Vor dem Stichtag zählt dieser Zähler, ab dem Stichtag der Sensor oben. Auch gelöschte Sensoren sind wählbar, solange Home Assistant ihre Statistik noch hat.",
+          "export_switch_date": "Erster Tag, an dem der neue Zähler zählt."
         }
       },
       "sensors_pv": {
         "title": "Sensoren: PV-Erzeugung & Einspeisung",
-        "description": "Eigenverbrauch pro Stunde = PV-Erzeugung − Einspeisung + Batterie-Entladung − Batterie-Ladung. Alle Sensoren müssen kumulierte kWh-Zähler sein (wie im Energie-Dashboard).",
+        "description": "Eigenverbrauch pro Stunde = PV-Erzeugung − Einspeisung + Batterie-Entladung − Batterie-Ladung. Alle Sensoren müssen kumulierte Energiezähler in Wh, kWh oder MWh sein (wie im Energie-Dashboard).",
         "data": {
           "production_sensor": "PV-Erzeugung (kWh) – ein oder mehrere Zähler",
           "export_sensor": "Einspeisung (kWh)",
+          "export_sensor_previous": "Früherer Einspeise-Zähler (nach Zählerwechsel)",
+          "export_switch_date": "Neuer Zähler gilt ab",
           "battery_charge_sensor": "Batterie geladen (kWh)",
           "battery_discharge_sensor": "Batterie entladen (kWh)"
         },
         "data_description": {
           "battery_charge_sensor": "Optional – nur zusammen mit „Batterie entladen“.",
           "battery_discharge_sensor": "Optional – nur zusammen mit „Batterie geladen“.",
-          "production_sensor": "Mehrere Strings oder Wechselrichter werden addiert. Am besten AC-Zähler des Wechselrichters; DC-String-Zähler enthalten noch die Wandlungsverluste."
+          "production_sensor": "Mehrere Strings oder Wechselrichter werden addiert. Am besten AC-Zähler des Wechselrichters; DC-String-Zähler enthalten noch die Wandlungsverluste.",
+          "export_sensor_previous": "Optional – nur nach einem Zählerwechsel. Vor dem Stichtag zählt dieser Zähler, ab dem Stichtag der Sensor oben. Auch gelöschte Sensoren sind wählbar, solange Home Assistant ihre Statistik noch hat.",
+          "export_switch_date": "Erster Tag, an dem der neue Zähler zählt."
         }
       },
       "sensors_direct": {
@@ -56,11 +68,15 @@
         "data": {
           "consumption_sensor": "PV-Eigenverbrauch (kWh)",
           "battery_discharge_sensor": "Batterie entladen (kWh)",
-          "export_sensor": "Einspeisung (kWh)"
+          "export_sensor": "Einspeisung (kWh)",
+          "export_sensor_previous": "Früherer Einspeise-Zähler (nach Zählerwechsel)",
+          "export_switch_date": "Neuer Zähler gilt ab"
         },
         "data_description": {
           "consumption_sensor": "Direkt genutzter PV-Strom – NICHT der Hausverbrauch und NICHT der Netzbezug.",
-          "battery_discharge_sensor": "Optional – nur angeben, wenn der Eigenverbrauch die Batterie NICHT bereits enthält."
+          "battery_discharge_sensor": "Optional – nur angeben, wenn der Eigenverbrauch die Batterie NICHT bereits enthält.",
+          "export_sensor_previous": "Optional – nur nach einem Zählerwechsel. Vor dem Stichtag zählt dieser Zähler, ab dem Stichtag der Sensor oben. Auch gelöschte Sensoren sind wählbar, solange Home Assistant ihre Statistik noch hat.",
+          "export_switch_date": "Erster Tag, an dem der neue Zähler zählt."
         }
       }
     },
@@ -70,14 +86,15 @@
       "duplicate_sensor": "Jeder Sensor darf nur einmal ausgewählt werden.",
       "battery_pair": "Batterie geladen und Batterie entladen bitte gemeinsam angeben (oder beide leer lassen).",
       "price_fallback_required": "Dieser Preis-Sensor hat keine Langzeitstatistik – für Zeiträume, die älter als ca. 10 Tage sind, fehlen Stundenpreise. Bitte einen festen Strompreis als Ersatz eintragen (z. B. deinen Ø-Arbeitspreis).",
-      "sensor_required": "Bitte mindestens einen Sensor auswählen."
+      "sensor_required": "Bitte mindestens einen Sensor auswählen.",
+      "export_switch_pair": "Für einen Zählerwechsel bitte den aktuellen Einspeise-Sensor, den früheren Zähler und den Stichtag gemeinsam angeben (oder früheren Zähler und Stichtag leer lassen)."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Anlage bearbeiten",
-        "description": "Änderungen an Startdatum, Sensoren oder Preisen lösen automatisch eine komplette Neuberechnung aus.",
+        "description": "Änderungen an Startdatum, Sensoren oder Preisen lösen automatisch eine komplette Neuberechnung aus. Bereits gemerkte Stundenpreise bleiben dabei erhalten.",
         "data": {
           "name": "Name",
           "investment": "Anschaffungskosten",
@@ -92,39 +109,57 @@
           "price_fixed": "Mit Preis-Sensor: wird nur für Zeiten ohne Preisdaten verwendet."
         }
       },
+      "price_warning": {
+        "title": "Preis-Sensor ohne Langzeitstatistik",
+        "description": "{sensor} hat keine state_class. Home Assistant hebt seine Werte deshalb nur etwa 10 Tage auf. ROI Tracker merkt sich die Stundenpreise ab jetzt selbst, ältere echte Preise lassen sich aber nicht mehr nachladen: Dort gilt ein Ersatzpreis, z. B. der Festpreis.\n\nBesser ist ein Sensor mit Langzeitstatistik (state_class: measurement). Mit „Absenden“ geht es trotzdem weiter."
+      },
       "sensors_house": {
         "title": "Sensoren: Hausverbrauch & Netzbezug",
-        "description": "Ersparnis pro Stunde = (Hausverbrauch − Netzbezug) × Strompreis.",
+        "description": "Ersparnis pro Stunde = (Hausverbrauch − Netzbezug) × Strompreis.\n\nGeänderte Sensoren lösen nach dem Speichern eine komplette Neuberechnung aus. Bereits gemerkte Stundenpreise bleiben erhalten.",
         "data": {
           "consumption_sensor": "Hausverbrauch gesamt (kWh)",
           "grid_import_sensor": "Netzbezug (kWh)",
-          "export_sensor": "Einspeisung (kWh)"
+          "export_sensor": "Einspeisung (kWh)",
+          "export_sensor_previous": "Früherer Einspeise-Zähler (nach Zählerwechsel)",
+          "export_switch_date": "Neuer Zähler gilt ab"
         },
         "data_description": {
           "grid_import_sensor": "Aus dem Netz gekaufte Energie – der Import-/Bezugszähler, NICHT die Einspeisung. Im Energie-Dashboard: Stromnetz → Netzbezug.",
-          "export_sensor": "Ins Netz eingespeiste Energie (Export-Zähler). Optional – nötig für den Einspeiseertrag. Im Energie-Dashboard: Stromnetz → Netzeinspeisung."
+          "export_sensor": "Ins Netz eingespeiste Energie (Export-Zähler). Optional – nötig für den Einspeiseertrag. Im Energie-Dashboard: Stromnetz → Netzeinspeisung.",
+          "export_sensor_previous": "Optional – nur nach einem Zählerwechsel. Vor dem Stichtag zählt dieser Zähler, ab dem Stichtag der Sensor oben. Auch gelöschte Sensoren sind wählbar, solange Home Assistant ihre Statistik noch hat.",
+          "export_switch_date": "Erster Tag, an dem der neue Zähler zählt."
         }
       },
       "sensors_pv": {
         "title": "Sensoren: PV-Erzeugung & Einspeisung",
-        "description": "Eigenverbrauch pro Stunde = PV-Erzeugung − Einspeisung + Batterie-Entladung − Batterie-Ladung.",
+        "description": "Eigenverbrauch pro Stunde = PV-Erzeugung − Einspeisung + Batterie-Entladung − Batterie-Ladung.\n\nGeänderte Sensoren lösen nach dem Speichern eine komplette Neuberechnung aus. Bereits gemerkte Stundenpreise bleiben erhalten.",
         "data": {
           "production_sensor": "PV-Erzeugung (kWh) – ein oder mehrere Zähler",
           "export_sensor": "Einspeisung (kWh)",
+          "export_sensor_previous": "Früherer Einspeise-Zähler (nach Zählerwechsel)",
+          "export_switch_date": "Neuer Zähler gilt ab",
           "battery_charge_sensor": "Batterie geladen (kWh)",
           "battery_discharge_sensor": "Batterie entladen (kWh)"
         },
         "data_description": {
-          "production_sensor": "Mehrere Strings oder Wechselrichter werden addiert. Am besten AC-Zähler des Wechselrichters; DC-String-Zähler enthalten noch die Wandlungsverluste."
+          "production_sensor": "Mehrere Strings oder Wechselrichter werden addiert. Am besten AC-Zähler des Wechselrichters; DC-String-Zähler enthalten noch die Wandlungsverluste.",
+          "export_sensor_previous": "Optional – nur nach einem Zählerwechsel. Vor dem Stichtag zählt dieser Zähler, ab dem Stichtag der Sensor oben. Auch gelöschte Sensoren sind wählbar, solange Home Assistant ihre Statistik noch hat.",
+          "export_switch_date": "Erster Tag, an dem der neue Zähler zählt."
         }
       },
       "sensors_direct": {
         "title": "Sensoren: fertiger Eigenverbrauch",
-        "description": "Ersparnis pro Stunde = (Eigenverbrauch + Batterie-Entladung) × Strompreis.",
+        "description": "Ersparnis pro Stunde = (Eigenverbrauch + Batterie-Entladung) × Strompreis.\n\nGeänderte Sensoren lösen nach dem Speichern eine komplette Neuberechnung aus. Bereits gemerkte Stundenpreise bleiben erhalten.",
         "data": {
           "consumption_sensor": "PV-Eigenverbrauch (kWh)",
           "battery_discharge_sensor": "Batterie entladen (kWh)",
-          "export_sensor": "Einspeisung (kWh)"
+          "export_sensor": "Einspeisung (kWh)",
+          "export_sensor_previous": "Früherer Einspeise-Zähler (nach Zählerwechsel)",
+          "export_switch_date": "Neuer Zähler gilt ab"
+        },
+        "data_description": {
+          "export_sensor_previous": "Optional – nur nach einem Zählerwechsel. Vor dem Stichtag zählt dieser Zähler, ab dem Stichtag der Sensor oben. Auch gelöschte Sensoren sind wählbar, solange Home Assistant ihre Statistik noch hat.",
+          "export_switch_date": "Erster Tag, an dem der neue Zähler zählt."
         }
       }
     },
@@ -134,7 +169,8 @@
       "duplicate_sensor": "Jeder Sensor darf nur einmal ausgewählt werden.",
       "battery_pair": "Batterie geladen und Batterie entladen bitte gemeinsam angeben (oder beide leer lassen).",
       "price_fallback_required": "Dieser Preis-Sensor hat keine Langzeitstatistik – für Zeiträume, die älter als ca. 10 Tage sind, fehlen Stundenpreise. Bitte einen festen Strompreis als Ersatz eintragen (z. B. deinen Ø-Arbeitspreis).",
-      "sensor_required": "Bitte mindestens einen Sensor auswählen."
+      "sensor_required": "Bitte mindestens einen Sensor auswählen.",
+      "export_switch_pair": "Für einen Zählerwechsel bitte den aktuellen Einspeise-Sensor, den früheren Zähler und den Stichtag gemeinsam angeben (oder früheren Zähler und Stichtag leer lassen)."
     }
   },
   "selector": {
@@ -188,6 +224,10 @@
         "start_date": {
           "name": "Startdatum",
           "description": "Optional: neues Startdatum (wird in der Anlage gespeichert)."
+        },
+        "reset_prices": {
+          "name": "Gemerkte Preise verwerfen",
+          "description": "Auch die gespeicherten Stundenpreise löschen und neu einlesen, z. B. nach einem falschen Preis-Sensor. Bei einem Sensor ohne Langzeitstatistik gehen echte Preise, die älter als etwa 10 Tage sind, endgültig verloren."
         }
       }
     }

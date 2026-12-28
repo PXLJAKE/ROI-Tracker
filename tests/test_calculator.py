@@ -218,5 +218,31 @@ def _run_all() -> None:
     print(f"\n{len(fns)} Tests bestanden.")
 
 
+def test_prices_survive_pack_and_unpack() -> None:
+    prices = {datetime(2026, 10, 25, h, tzinfo=UTC): 0.2 + h / 100 for h in range(24)}
+    packed = calculator.pack_prices(prices)
+    assert list(packed) == ["2026-10-25"]
+    assert calculator.unpack_prices(packed) == {h: round(p, 6) for h, p in prices.items()}
+    assert calculator.unpack_prices(None) == {}
+
+
+def test_average_day_prices_skips_days_without_usable_ratio() -> None:
+    days = {
+        "2026-10-01": {"self_kwh": 10, "savings": 3.2},
+        "2026-10-02": {"self_kwh": 0.01, "savings": 0.5},
+        "2026-10-03": {"self_kwh": -2, "savings": -0.4},
+        "2026-10-04": {"export_kwh": 5, "revenue": 0.4},
+    }
+    assert calculator.average_day_prices(days) == {"2026-10-01": 0.32}
+
+
+def test_switch_series_uses_each_meter_on_its_side() -> None:
+    switch = datetime(2026, 12, 1, tzinfo=UTC)
+    before, after = switch - timedelta(hours=1), switch
+    old = {before: 1.0, after: 9.0}
+    new = {before: 9.0, after: 2.0}
+    assert calculator.switch_series(old, new, switch) == {before: 1.0, after: 2.0}
+
+
 if __name__ == "__main__":
     _run_all()

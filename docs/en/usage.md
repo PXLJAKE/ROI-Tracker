@@ -126,7 +126,11 @@ target:
   entity_id: sensor.<system>_total_return
 data:
   start_date: "2025-01-01"   # optional, saved in the system
+  reset_prices: false        # optional, true also discards the remembered hourly prices
 ```
+
+`reset_prices: true` only makes sense after using a wrong price sensor. If the sensor has no long-term
+statistics, real prices older than about 10 days are lost for good afterwards.
 
 ## Deleting a system
 

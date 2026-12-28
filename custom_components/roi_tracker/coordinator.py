@@ -9,7 +9,9 @@ Ablauf je Update (alle 5 Minuten):
   3. Kennzahlen (ROI, Amortisation, Hochrechnung) aus den Tageswerten ableiten.
 
 Ändert sich die Konfiguration (Startdatum, Sensoren, Preise), wird automatisch
-komplett neu ab dem Startdatum gerechnet.
+komplett neu ab dem Startdatum gerechnet. Einmal gelesene Stundenpreise bleiben
+dabei erhalten: Preis-Sensoren ohne Langzeitstatistik liefern sie nur für die
+letzten ~10 Tage, danach wären die echten Preise verloren.
 """
 
 from __future__ import annotations
@@ -34,6 +36,8 @@ from .const import (
     CONF_BATTERY_DISCHARGE_SENSOR,
     CONF_CONSUMPTION_SENSOR,
     CONF_EXPORT_SENSOR,
+    CONF_EXPORT_SENSOR_PREVIOUS,
+    CONF_EXPORT_SWITCH_DATE,
     CONF_FEED_IN_TARIFF,
     CONF_GRID_IMPORT_SENSOR,
     CONF_INVESTMENT,
@@ -64,7 +68,7 @@ CHUNK = timedelta(days=31)
 HISTORY_WINDOW = timedelta(days=14)
 LIVE_MAX = timedelta(hours=4)
 # Erhöhen, wenn sich die Rechenlogik ändert → gespeicherte Tage werden neu berechnet.
-CALC_VERSION = 2
+CALC_VERSION = 3
 
 
 def _num(value) -> float | None:
@@ -96,6 +100,11 @@ class RoiTrackerCoordinator(DataUpdateCoordinator[dict]):
         self._processed_until: datetime | None = None
         self._last_price: float | None = None
         self.missing_price_hours = 0
+        self.missing_export_hours = 0
+        # Echte Stundenpreise in €/kWh (ohne Ersatzpreise), überleben Neuberechnungen.
+        self._prices: dict[datetime, float] = {}
+        # Tagesmittel aus Speichern vor 0.6, die noch keine Stundenpreise hatten.
+        self._day_prices: dict[str, float] = {}
 
     # ── Konfiguration ─────────────────────────────────────────────────────────
 
@@ -173,6 +182,32 @@ class RoiTrackerCoordinator(DataUpdateCoordinator[dict]):
         plus, minus, export = self._roles()
         return {*plus, *minus, *([export] if export else [])}
 
+    def _export_switch(self) -> tuple[str, datetime] | None:
+        """(alter Einspeise-Zähler, Beginn des neuen Zählers) bei einem Zählerwechsel."""
+        previous = self._get(CONF_EXPORT_SENSOR_PREVIOUS)
+        day = dt_util.parse_date(str(self.config.get(CONF_EXPORT_SWITCH_DATE) or ""))
+        if not previous or day is None or not self._get(CONF_EXPORT_SENSOR):
+            return None
+        return previous, dt_util.as_utc(dt_util.start_of_local_day(day))
+
+    async def _async_energy_stats(
+        self, start: datetime, end: datetime, period: str
+    ) -> dict[str, dict[datetime, float]]:
+        """Zähler-Änderungen in kWh; der alte Einspeise-Zähler ist schon eingerechnet."""
+        ids = self._energy_ids()
+        switch = self._export_switch()
+        query = {*ids, switch[0]} if switch else ids
+        stats = await async_get_statistics(self.hass, start, end, query, period, "change")
+        if not switch:
+            return stats
+        previous, switch_at = switch
+        export = self._get(CONF_EXPORT_SENSOR)
+        merged = {s: rows for s, rows in stats.items() if s in ids}
+        merged[export] = calculator.switch_series(
+            stats.get(previous, {}), stats.get(export, {}), switch_at
+        )
+        return merged
+
     def _config_hash(self) -> str:
         cfg = self.config
         payload = json.dumps(
@@ -187,12 +222,14 @@ class RoiTrackerCoordinator(DataUpdateCoordinator[dict]):
     async def async_load(self) -> None:
         """Gespeicherte Tageswerte laden; bei geänderter Konfiguration verwerfen."""
         stored = await self._store.async_load() or {}
+        self._load_prices(stored)
         if stored.get("config_hash") == self._config_hash():
             self.days = stored.get("days") or {}
             raw_until = stored.get("processed_until")
             self._processed_until = dt_util.parse_datetime(raw_until) if raw_until else None
             self._last_price = _num(stored.get("last_price"))
             self.missing_price_hours = int(stored.get("missing_price_hours") or 0)
+            self.missing_export_hours = int(stored.get("missing_export_hours") or 0)
         else:
             if stored:
                 _LOGGER.info("%s: Konfiguration geändert – rechne neu", self.entry.title)
@@ -202,11 +239,23 @@ class RoiTrackerCoordinator(DataUpdateCoordinator[dict]):
             self.hass, 1, LEGACY_STORAGE_KEY.format(entry_id=self.entry.entry_id)
         ).async_remove()
 
+    def _load_prices(self, stored: dict) -> None:
+        """Preise laden – unabhängig davon, ob die Tageswerte noch gültig sind."""
+        if "prices" in stored:
+            self._prices = calculator.unpack_prices(stored["prices"])
+            self._day_prices = stored.get("day_prices") or {}
+        elif self._get(CONF_PRICE_SENSOR):
+            # Speicher aus einer Version vor 0.6. Bei reinem Festpreis nichts
+            # übernehmen, sonst ließe er sich nicht mehr rückwirkend korrigieren.
+            self._day_prices = calculator.average_day_prices(stored.get("days") or {})
+
     def _clear(self) -> None:
+        """Rechenergebnis verwerfen; die gemerkten Preise bleiben."""
         self.days = {}
         self._processed_until = None
         self._last_price = None
         self.missing_price_hours = 0
+        self.missing_export_hours = 0
 
     async def _async_save(self) -> None:
         await self._store.async_save(
@@ -217,14 +266,24 @@ class RoiTrackerCoordinator(DataUpdateCoordinator[dict]):
                 ),
                 "last_price": self._last_price,
                 "missing_price_hours": self.missing_price_hours,
+                "missing_export_hours": self.missing_export_hours,
                 "days": self.days,
+                "prices": calculator.pack_prices(self._prices),
+                "day_prices": self._day_prices,
             }
         )
 
-    async def async_recalculate(self) -> None:
-        """Alles verwerfen und ab Startdatum neu aus der Statistik rechnen."""
+    async def async_recalculate(self, reset_prices: bool = False) -> None:
+        """Tageswerte verwerfen und ab Startdatum neu aus der Statistik rechnen.
+
+        ``reset_prices`` verwirft auch die gemerkten Preise, z. B. wenn vorher
+        ein falscher Preis-Sensor eingestellt war.
+        """
         async with self._lock:
             self._clear()
+            if reset_prices:
+                self._prices = {}
+                self._day_prices = {}
             await self._async_save()
         await self.async_refresh()
 
@@ -235,6 +294,17 @@ class RoiTrackerCoordinator(DataUpdateCoordinator[dict]):
         state = self.hass.states.get(sensor) if sensor else None
         unit = state.attributes.get("unit_of_measurement") if state else None
         return calculator.price_factor(unit)
+
+    def _price_unit_known(self) -> bool:
+        """Kurz nach dem Start kann der Sensor noch fehlen. Dann ist der Faktor nur
+        geraten, und so ein Preis darf nicht dauerhaft gemerkt werden."""
+        state = self.hass.states.get(self._get(CONF_PRICE_SENSOR) or "")
+        if state is None:
+            return False
+        return bool(state.attributes.get("unit_of_measurement")) or state.state not in (
+            "unavailable",
+            "unknown",
+        )
 
     def current_price(self) -> float | None:
         sensor = self._get(CONF_PRICE_SENSOR)
@@ -249,23 +319,45 @@ class RoiTrackerCoordinator(DataUpdateCoordinator[dict]):
     async def _async_hour_prices(
         self, hours: list[datetime], start: datetime, end: datetime
     ) -> dict[datetime, float | None]:
+        """Preis je Stunde. Reihenfolge: gemerkter Preis → Statistik → Historie →
+        Tagesmittel aus alten Versionen → letzter bekannter Preis → Festpreis.
+        """
+        known = {h: p for h, p in self._prices.items() if start <= h < end}
+        averages = {}
+        for h in hours:
+            average = self._day_prices.get(dt_util.as_local(h).date().isoformat())
+            if average is not None:
+                averages[h] = average
+
         sensor = self._get(CONF_PRICE_SENSOR)
         if not sensor:
-            return {h: self.fixed_price for h in hours}
+            return {h: known.get(h, averages.get(h, self.fixed_price)) for h in hours}
 
-        factor = self._price_unit_factor()
-        stats = await async_get_statistics(self.hass, start, end, {sensor}, "hour", "mean")
-        known = {h: v * factor for h, v in stats.get(sensor, {}).items()}
-
-        # Sensor ohne Langzeitstatistik: zeitgewichtet aus der Zustands-Historie
-        missing = [h for h in hours if h not in known]
-        if missing and end > dt_util.utcnow() - HISTORY_WINDOW:
-            points = await async_get_state_points(self.hass, sensor, start, end)
-            for h, v in calculator.time_weighted_hourly(points, start, end).items():
+        # Alle Stunden des Abschnitts merken, nicht nur die mit Verbrauch: Nach
+        # einem Sensorwechsel können andere Stunden zählen.
+        span = [start + i * HOUR for i in range(int((end - start) / HOUR))]
+        if any(h not in known for h in span):
+            factor = self._price_unit_factor()
+            stats = await async_get_statistics(self.hass, start, end, {sensor}, "hour", "mean")
+            for h, v in stats.get(sensor, {}).items():
                 known.setdefault(h, v * factor)
 
+            # Sensor ohne Langzeitstatistik: zeitgewichtet aus der Zustands-Historie
+            if (
+                any(h not in known for h in span)
+                and end > dt_util.utcnow() - HISTORY_WINDOW
+            ):
+                points = await async_get_state_points(self.hass, sensor, start, end)
+                for h, v in calculator.time_weighted_hourly(points, start, end).items():
+                    known.setdefault(h, v * factor)
+
+            if self._price_unit_known():
+                self._prices.update(known)
+
         self.missing_price_hours += sum(1 for h in hours if h not in known)
-        prices = calculator.fill_prices(hours, known, self._last_price, self.fixed_price)
+        prices = calculator.fill_prices(
+            hours, {**averages, **known}, self._last_price, self.fixed_price
+        )
         last_known = [known[h] for h in sorted(known) if h < end]
         if last_known:
             self._last_price = last_known[-1]
@@ -299,7 +391,7 @@ class RoiTrackerCoordinator(DataUpdateCoordinator[dict]):
         ids = self._energy_ids()
         if not ids:
             return None
-        stats = await async_get_statistics(self.hass, start, end, ids, "hour", "change")
+        stats = await self._async_energy_stats(start, end, "hour")
 
         row_hours = {h for series in stats.values() for h in series}
         if row_hours:
@@ -314,8 +406,11 @@ class RoiTrackerCoordinator(DataUpdateCoordinator[dict]):
         active = [
             h for h in hours if any(stats.get(s, {}).get(h, 0.0) for s in ids)
         ]
+        unknown = [h for h in active if self._export_unknown(stats, h)]
+        self.missing_export_hours += len(unknown)
+        active = [h for h in active if h not in set(unknown)]
         base = self._base_ids()
-        prices = await self._async_hour_prices(active, start, done_until) if active else {}
+        prices = await self._async_hour_prices(active, start, done_until)
 
         for hour in active:
             changes = {s: stats.get(s, {}).get(hour, 0.0) for s in ids}
@@ -334,6 +429,28 @@ class RoiTrackerCoordinator(DataUpdateCoordinator[dict]):
             calculator.add_to_day(self.days, day_key, amounts)
         return done_until
 
+    def _export_unknown(
+        self, stats: dict[str, dict[datetime, float]], hour: datetime | None = None
+    ) -> bool:
+        """Modus ``pv``: Es wurde erzeugt, aber der Einspeise-Zähler hat keine Zeile.
+
+        Als 0 kWh gewertet, würde die gesamte Erzeugung als Eigenverbrauch zählen.
+        Ohne ``hour`` wird der ganze Zeitraum betrachtet (laufende Stunde).
+        """
+        if self.config.get(CONF_MODE, MODE_HOUSE) != MODE_PV:
+            return False
+        export = self._get(CONF_EXPORT_SENSOR)
+        if not export:
+            return False
+        exported = stats.get(export, {})
+        if exported if hour is None else hour in exported:
+            return False
+        for sensor in self._get_all(CONF_PRODUCTION_SENSOR):
+            rows = stats.get(sensor, {})
+            if (sum(rows.values()) if hour is None else rows.get(hour, 0.0)) > 0:
+                return True
+        return False
+
     async def _async_live(self) -> Amounts | None:
         """Schätzt die noch nicht kompilierte Zeit aus der 5-Minuten-Statistik."""
         if self._processed_until is None:
@@ -341,7 +458,9 @@ class RoiTrackerCoordinator(DataUpdateCoordinator[dict]):
         now = dt_util.utcnow()
         start = max(self._processed_until, now - LIVE_MAX)
         ids = self._energy_ids()
-        stats = await async_get_statistics(self.hass, start, now, ids, "5minute", "change")
+        stats = await self._async_energy_stats(start, now, "5minute")
+        if self._export_unknown(stats):
+            return None
         changes = {s: sum(stats.get(s, {}).values()) for s in ids}
         plus, minus, export = self._roles()
         return calculator.hour_amounts(
@@ -384,6 +503,7 @@ class RoiTrackerCoordinator(DataUpdateCoordinator[dict]):
             "current_price": self.current_price(),
             "feed_in_tariff": self.feed_in,
             "missing_price_hours": self.missing_price_hours,
+            "missing_export_hours": self.missing_export_hours,
             "kpis": self.data or {},
             "months": calculator.period_list(
                 calculator.aggregate(self.days, 7, self.live, today_key)

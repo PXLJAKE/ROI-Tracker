@@ -9,6 +9,7 @@
 | This sensor has no long-term statistics (state_class missing) and cannot be used. | Energy sensor without `state_class` | Choose a cumulative kWh meter that also works in the energy dashboard |
 | Each sensor may only be selected once. | Same sensor in two fields | Assign a separate sensor to each field |
 | Please provide battery charged and battery discharged together (or leave both empty). | Only one of the two battery fields filled | Fill in both or leave both empty |
+| For a meter change please provide the current export sensor, the previous meter and the switch date together … | Only one of the two fields filled in | Provide both or leave both empty, see [Changing the export meter](configuration.md#changing-the-export-meter) |
 | Please select at least one sensor. | Required sensor missing | Fill in the required field, see [step 2](configuration.md#step-2-energy-sensors) |
 
 ## Dashboard card
@@ -51,7 +52,14 @@ Values appear as soon as Home Assistant has compiled the first hour of statistic
 - **Savings of 0 € in older periods with a dynamic price:** possible in versions before 0.5.0. Update and
   enter a fixed price as a fallback.
 - **Price gaps:** if price data was missing for some hours, the detail popup shows a note with the number
-  of hours under **Overview**. The last known price or the fixed price was used for them.
+  of hours under **Overview**. A substitute price was used for them: daily average, last known price or fixed price.
+- **Savings suddenly differ after a recalculation:** in versions before 0.6.0, older real prices were lost with a
+  price sensor without long-term statistics. From 0.6.0 on they are remembered.
+- **Values 1000 times too high:** in versions before 0.6.0 with meters in Wh. Update to 0.6.0 or newer.
+- **Hours without export data:** the export meter delivered no statistics. After replacing the meter, set up the
+  [meter change](configuration.md#changing-the-export-meter).
+- **A wrong price sensor was configured:** correct the sensor and [recalculate](usage.md#recalculate) with
+  `reset_prices: true`.
 
 ## Logs
 

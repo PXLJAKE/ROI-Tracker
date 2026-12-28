@@ -127,7 +127,11 @@ target:
   entity_id: sensor.<anlage>_gesamtertrag
 data:
   start_date: "2025-01-01"   # optional, wird in der Anlage gespeichert
+  reset_prices: false        # optional, true verwirft auch die gemerkten Stundenpreise
 ```
+
+`reset_prices: true` ist nur nach einem falschen Preis-Sensor sinnvoll. Hat der Sensor keine
+Langzeitstatistik, sind echte Preise, die älter als etwa 10 Tage sind, danach endgültig weg.
 
 ## Anlage löschen
 
